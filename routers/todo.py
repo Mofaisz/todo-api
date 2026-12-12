@@ -18,7 +18,7 @@ def get_db():
 
 @router.post("/", response_model=schemas.TodoResponse)
 def create_todo(todo: schemas.TodoCreate, db: Session = Depends(get_db)):
-    new_todo = models.Todo(**todo.dict())
+    new_todo = models.Todo(**todo.model_dump())
     db.add(new_todo)
     db.commit()
     db.refresh(new_todo)
@@ -41,19 +41,18 @@ def update_todo(id:int, updated_todo: schemas.TodoCreate,db: Session = Depends(g
     todo = db.query(models.Todo).filter(id == models.Todo.id).first()
     if not todo:
         raise HTTPException(status_code=404, detail="To-Do not found")
-    for key,value in updated_todo.dict().items():
+    for key,value in updated_todo.model_dump().items():
         setattr(todo,key,value)
     
     db.commit()
     db.refresh(todo)
-    return "todo-updated"
+    return todo
 
 
-@router.delete("/{id}", response_model=schemas.TodoResponse)
+@router.delete("/{id}", status_code=204)
 def delete_todo(id:int ,db: Session = Depends(get_db)):
     todo = db.query(models.Todo).filter(id == models.Todo.id).first()
     if not todo:
         raise HTTPException(status_code=404, detail="To-Do not found")
     db.delete(todo)
     db.commit()
-    return "todo-deleted"
